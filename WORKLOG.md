@@ -19,14 +19,14 @@ Submission: GitHub repository with reviewer access, README setup, scripts for fr
 
 ## Milestones
 1. [x] Scaffold, contracts, comparison and mocks; validate and commit.
-2. [ ] Temporal implementation, API, worker and scenario suite; validate and commit.
+2. [x] Temporal implementation, API, worker and scenario suite; validate and commit.
 3. [ ] React UI and end-to-end request cancellation; validate and commit.
 4. [ ] Documentation, CI and strict final review; validate and commit.
 
 ## Current status
 Assignment analyzed. Local Git repository initialized. No existing starter code provided. Dependencies installed and lockfile generated. Typecheck and all five unit tests passed (contracts, selection and mock HTTP behavior).
 Repository target: account requested by candidate; connected identity does not match. Do not push to wrong owner. No remote configured yet.
-Latest verified implementation commit: none (see `git log -1` once committed; use previous verified commit here to avoid self-referential hashes).
+Previous verified implementation commit: `5f13a4bc97e020e9c0365ae1cb96fd90f672f3a9` (see `git log -1` for the latest checkpoint; a commit cannot contain its own hash).
 
 ## Setup, paths and next steps
 Requires Node 22+ and Temporal development server. `npm ci`, then `npm run dev` once implementation is complete. See README for final instructions.
@@ -36,5 +36,6 @@ Requires Node 22+ and Temporal development server. `npm ci`, then `npm run dev` 
 - `src/web/`: React interface
 - `tests/`: unit and workflow tests
 
-Next: implement Temporal activities, workflow, API and workflow scenario tests.
-Outstanding: confirm AI policy, deadline, repository authorization and deployment requirement.
+Temporal milestone: actual local Temporal server, real HTTP supplier activities and API tested. All 13 named workflow/API scenarios (14 Node runner tests including parent suite) passed; confirmed five-second scope cancellation, third-attempt success, both workflow and HTTP-disconnect cancellation. Typecheck passed.
+Next: verify React interface using browser end-to-end tests, including cancel, error, empty, responsive screens.
+Outstanding: user confirmed AI assistance, 8 PM IST deadline on 2026-12-29, requested hosted demo as well. Correct GitHub account authorization and hosting access are pending.
