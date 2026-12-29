@@ -20,13 +20,13 @@ Submission: GitHub repository with reviewer access, README setup, scripts for fr
 ## Milestones
 1. [x] Scaffold, contracts, comparison and mocks; validate and commit.
 2. [x] Temporal implementation, API, worker and scenario suite; validate and commit.
-3. [ ] React UI and end-to-end request cancellation; validate and commit.
+3. [x] React UI and end-to-end request cancellation; validate and commit.
 4. [ ] Documentation, CI and strict final review; validate and commit.
 
 ## Current status
 Assignment analyzed. Local Git repository initialized. No existing starter code provided. Dependencies installed and lockfile generated. Typecheck and all five unit tests passed (contracts, selection and mock HTTP behavior).
 Repository target: account requested by candidate; connected identity does not match. Do not push to wrong owner. No remote configured yet.
-Previous verified implementation commit: `5f13a4bc97e020e9c0365ae1cb96fd90f672f3a9` (see `git log -1` for the latest checkpoint; a commit cannot contain its own hash).
+Previous verified implementation commit: `047f548c4850e651fee480b56344ec347b820598` (see `git log -1` for the latest checkpoint; a commit cannot contain its own hash).
 
 ## Setup, paths and next steps
 Requires Node 22+ and Temporal development server. `npm ci`, then `npm run dev` once implementation is complete. See README for final instructions.
@@ -37,5 +37,6 @@ Requires Node 22+ and Temporal development server. `npm ci`, then `npm run dev` 
 - `tests/`: unit and workflow tests
 
 Temporal milestone: actual local Temporal server, real HTTP supplier activities and API tested. All 13 named workflow/API scenarios (14 Node runner tests including parent suite) passed; confirmed five-second scope cancellation, third-attempt success, both workflow and HTTP-disconnect cancellation. Typecheck passed.
-Next: verify React interface using browser end-to-end tests, including cancel, error, empty, responsive screens.
+React milestone: responsive form, result card/supplier breakdown, loading, cancellation, validation, error and no-hotel states; optional per-search simulation controls. Production build and both Playwright browser tests passed against compiled JavaScript, real Temporal server and HTTP mock suppliers. Desktop and mobile screenshots captured and inspected. Initial browser launcher was unavailable; downloaded a compatible Chromium via npm outside the repository to run tests. Worker bundle now built ahead of time and worker concurrency bounded; API limits concurrent searches to 16 for demo.
+Next: final documentation, CI, deployment configuration verification and final test run.
 Outstanding: user confirmed AI assistance, 8 PM IST deadline on 2026-12-29, requested hosted demo as well. Correct GitHub account authorization and hosting access are pending.

@@ -12,6 +12,7 @@ export function createApiApp(client: Client, taskQueue: string, webDist?: string
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '16kb' }));
+  let activeSearches = 0;
   app.get('/api/health', (_req, res) => { res.json({ status: 'ok' }); });
   app.post('/api/search-hotels', async (req, res) => {
     const input = searchSchema.safeParse(req.body);
@@ -20,6 +21,12 @@ export function createApiApp(client: Client, taskQueue: string, webDist?: string
       return;
     }
 
+    // The unauthenticated demo is bounded; do not queue unlimited searches.
+    if (activeSearches >= 16) {
+      res.status(429).json({error:{code:'SEARCH_BUSY',message:'Search is busy. Please try again shortly.'}} satisfies ApiError);
+      return;
+    }
+    activeSearches++;
     let handle: Awaited<ReturnType<typeof client.workflow.start<typeof searchHotels>>> | undefined;
     let disconnected = false;
     let cancelRequest: Promise<unknown> | undefined;
@@ -69,6 +76,7 @@ export function createApiApp(client: Client, taskQueue: string, webDist?: string
         res.status(503).json({error: { code: 'SEARCH_UNAVAILABLE', message: 'Search service is unavailable. Please try again.' }} satisfies ApiError);
       }
     } finally {
+      activeSearches--;
       res.removeListener('close', onClose);
     }
   });

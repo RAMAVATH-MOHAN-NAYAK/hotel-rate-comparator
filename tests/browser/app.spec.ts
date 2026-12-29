@@ -1,0 +1,36 @@
+import { test, expect } from '@playwright/test';
+test('search, compare, render failure and empty states, and cancel a live search', async ({page}) => {
+  await page.goto('/');
+  await page.getByLabel('Destination').fill('Goa');
+  await page.getByLabel('Check-in').fill('2027-02-28');
+  await page.getByLabel('Check-out').fill('2027-03-02');
+  await page.getByText('Supplier simulation').click();
+  await page.getByLabel('Rate scenario').selectOption('a-cheaper');
+  await page.getByRole('button',{name:'Compare hotel rates'}).click();
+  await expect(page.getByText('LOWEST AVAILABLE RATE')).toBeVisible({timeout:20_000});
+  await expect(page.getByRole('heading',{name:'Goa Central Hotel'})).toBeVisible();
+  await expect(page.getByText('Provided by Supplier A')).toBeVisible();
+  await expect(page.getByText('$160').first()).toBeVisible();
+  await page.getByLabel('Supplier A',{exact:true}).selectOption('error');
+  await page.getByLabel('Supplier B',{exact:true}).selectOption('error');
+  await page.getByRole('button',{name:'Compare hotel rates'}).click();
+  await expect(page.getByRole('alert')).toContainText('Both hotel suppliers are unavailable');
+  await page.getByLabel('Supplier A',{exact:true}).selectOption('empty');
+  await page.getByLabel('Supplier B',{exact:true}).selectOption('empty');
+  await page.getByRole('button',{name:'Compare hotel rates'}).click();
+  await expect(page.getByRole('heading',{name:'No hotels found'})).toBeVisible();
+  await page.getByLabel('Supplier A',{exact:true}).selectOption('slow');
+  await page.getByLabel('Supplier B',{exact:true}).selectOption('slow');
+  await page.getByRole('button',{name:'Compare hotel rates'}).click();
+  await expect(page.getByRole('heading',{name:'Comparing rates for Goa…'})).toBeVisible();
+  await page.getByRole('button',{name:'Cancel search'}).click();
+  await expect(page.getByRole('heading',{name:'Search canceled'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Compare hotel rates'})).toBeEnabled();
+});
+test('validation and responsive layout', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  await page.getByRole('button',{name:'Compare hotel rates'}).click();
+  await expect(page.getByRole('alert')).toContainText('Enter a city name');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
