@@ -1,0 +1,12 @@
+.git
+.github
+node_modules
+dist
+dist-server
+.env
+.env.*
+test-results
+playwright-report
+coverage
+docs
+*.log

@@ -1,0 +1,24 @@
+name: Verification
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+      - name: Resolve Temporal CLI
+        run: |
+          curl -fLsS https://github.com/temporalio/cli/releases/download/v1.11.0/temporal_cli_1.11.0_linux_amd64.tar.gz | tar xz -C /tmp temporal
+          echo "TEMPORAL_CLI_PATH=/tmp/temporal" >> "$GITHUB_ENV"
+      - run: npm run test:browser
