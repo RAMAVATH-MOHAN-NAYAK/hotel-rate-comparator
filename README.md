@@ -4,6 +4,8 @@ Staycheck compares hotel offers from two mock suppliers. Search for a city and d
 
 The interesting part is not the comparison itself. Suppliers are unreliable, so the search uses Temporal workflows and separate HTTP activities to make retry, deadline, and cancellation behavior explicit. One supplier going down does not make the other supplier's rate unusable.
 
+**Live demo:** [staycheck-hotel-comparator.onrender.com](https://staycheck-hotel-comparator.onrender.com/) (free instance; allow time for startup).
+
 ![Search results](docs/screenshots/comparison.png)
 
 [Mobile screenshot](docs/screenshots/mobile.png)
@@ -179,7 +181,7 @@ docker build -t staycheck .
 docker run --rm -p 3001:3001 staycheck
 ```
 
-A `render.yaml` Blueprint is included. On Render, connect the repository, choose the Docker web service, confirm the free plan and deploy. Use `/api/health` as the health check. Free instances may sleep or have limited compute; test a cold start and searches before sharing a URL. No paid resources are necessary for the intended demo configuration, but a larger instance could be required if the host's free-tier resource limit is insufficient.
+The included `render.yaml` Blueprint deploys the Docker web service on Render's free plan. The [live service](https://staycheck-hotel-comparator.onrender.com/) was verified on December 29, 2026, including its [health endpoint](https://staycheck-hotel-comparator.onrender.com/api/health), normal comparison, a timed-out supplier with partial results, third-attempt retry recovery, both suppliers unavailable, and the browser cancel action. Render completed the Docker image build and initial startup successfully. Free instances sleep when inactive; allow 50 seconds or longer for a cold wake-up. The Blueprint automatically syncs changes to the repository, so keep the plan set to free.
 
 For real production, replace the development server with a managed/high-availability Temporal service, use a separate worker deployment, configure authentication/TLS, secure private supplier routes, add monitoring and implement per-client rate limits. See [Temporal's self-hosted guide](https://docs.temporal.io/self-hosted-guide).
 
@@ -191,7 +193,7 @@ For real production, replace the development server with a managed/high-availabi
 - A five-second supplier budget starts when the workflow schedules its activities; startup delay and cancellation acknowledgement may add a small amount to total HTTP latency.
 - HTTP disconnect cancellation assumes the reverse proxy propagates the disconnect. The workflow execution timeout still provides a bounded fallback.
 - The demo stores no personal or booking information. It is unauthenticated with a simple 16-active-search capacity limit. This is not a substitute for production abuse prevention.
-- The Docker definition is provided for reproducibility; the local compiled process group and browser were verified, but a remote deployment must be separately verified.
+- Docker deployment was validated on Render's free tier. Temporal uses in-memory development persistence: searches may be interrupted by a restart or instance suspension. The full workflow cancellation acknowledgement was verified locally; hosted cancellation was checked at the browser UI because reverse-proxy disconnect propagation is environment-dependent.
 
 **Development note:** This project was developed with AI assistance under candidate direction. The documented tests were executed against the actual implementation, including a real Temporal server and browser flows.
 
