@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { bookingToday, isCalendarDate } from './dates';
 
 export const suppliers = ['A', 'B'] as const;
 export type Supplier = typeof suppliers[number];
@@ -6,23 +7,26 @@ export const behaviors = ['normal', 'slow', 'timeout', 'empty', 'error', 'retry-
 export type Behavior = typeof behaviors[number];
 export const ratePresets = ['balanced', 'a-cheaper', 'b-cheaper', 'tie'] as const;
 
-function validDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const parsed = new Date(value + 'T00:00:00Z');
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
-}
-
 export const searchSchema = z.object({
   city: z.string().trim().min(2, 'Enter a city name.').max(80),
-  checkIn: z.string().refine(validDate, 'Enter a valid check-in date.'),
-  checkOut: z.string().refine(validDate, 'Enter a valid check-out date.'),
+  checkIn: z.string().refine(isCalendarDate, 'Enter a valid check-in date.'),
+  checkOut: z.string().refine(isCalendarDate, 'Enter a valid check-out date.'),
   simulation: z.object({
     A: z.enum(behaviors).default('normal'),
     B: z.enum(behaviors).default('normal'),
     rates: z.enum(ratePresets).default('balanced'),
   }).default({ A: 'normal', B: 'normal', rates: 'balanced' }),
-}).refine(({checkIn, checkOut}) => checkIn < checkOut, {
-  message: 'Check-out must be after check-in.', path: ['checkOut'],
+}).superRefine(({checkIn, checkOut}, ctx) => {
+  const today = bookingToday();
+  if (isCalendarDate(checkIn) && checkIn < today) {
+    ctx.addIssue({code:'custom', path:['checkIn'], message:'Check-in cannot be in the past.'});
+  }
+  if (isCalendarDate(checkOut) && checkOut < today) {
+    ctx.addIssue({code:'custom', path:['checkOut'], message:'Check-out cannot be in the past.'});
+  }
+  if (isCalendarDate(checkIn) && isCalendarDate(checkOut) && checkOut <= checkIn) {
+    ctx.addIssue({code:'custom', path:['checkOut'], message:'Check-out must be after check-in.'});
+  }
 });
 
 export type SearchInput = z.infer<typeof searchSchema>;

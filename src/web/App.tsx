@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { addCalendarDays, bookingToday, isCalendarDate } from '../shared/dates';
 import { behaviors, searchSchema, type ApiError, type Behavior, type SearchInput, type SearchResult, type SupplierReport } from '../shared/contracts';
 
 type State =
@@ -12,12 +13,6 @@ const behaviorLabels: Record<Behavior, string> = {
   normal: 'Respond normally', slow: 'Slow response (8s)', timeout: 'No timely response (30s)',
   empty: 'No hotels', error: 'Server error (503)', 'retry-twice': 'Fail twice, then succeed',
 };
-
-function dateInFuture(days: number) {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
-}
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2, minimumFractionDigits: 0 });
 const shortDate = (date: string) => new Intl.DateTimeFormat('en-US',{month:'short', day:'numeric', timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
@@ -43,14 +38,18 @@ function ProviderReports({ reports }: { reports: SupplierReport[] }) {
 
 export default function App() {
   const [city,setCity] = useState('');
-  const [checkIn,setCheckIn] = useState(dateInFuture(1));
-  const [checkOut,setCheckOut] = useState(dateInFuture(3));
+  const [checkIn,setCheckIn] = useState(()=>addCalendarDays(bookingToday(),1));
+  const [checkOut,setCheckOut] = useState(()=>addCalendarDays(bookingToday(),3));
   const [a,setA] = useState<Behavior>('normal');
   const [b,setB] = useState<Behavior>('normal');
   const [rates,setRates] = useState<SearchInput['simulation']['rates']>('balanced');
   const [state,setState] = useState<State>({kind:'idle'});
   const controller = useRef<AbortController | null>(null);
   const busy = state.kind==='loading';
+  const today = bookingToday();
+  const earliestCheckOut = addCalendarDays(isCalendarDate(checkIn) && checkIn >= today ? checkIn : today, 1);
+  // Do not leave a successful quote visible beside newly edited search criteria.
+  const clearResult = () => setState({kind:'idle'});
 
   useEffect(()=>()=>controller.current?.abort(),[]);
 
@@ -108,10 +107,10 @@ export default function App() {
           <h2 id="search-title">Where are you headed?</h2>
           <form onSubmit={submit} noValidate>
             <label htmlFor="city">Destination</label>
-            <input id="city" value={city} onChange={e=>setCity(e.target.value)} placeholder="e.g. Goa, Jaipur, Mumbai" autoComplete="off" disabled={busy} maxLength={80} required />
+            <input id="city" value={city} onChange={e=>{setCity(e.target.value);clearResult();}} placeholder="e.g. Goa, Jaipur, Mumbai" autoComplete="off" disabled={busy} maxLength={80} required />
             <div className="date-row">
-              <div><label htmlFor="check-in">Check-in</label><input id="check-in" type="date" value={checkIn} onChange={e=>setCheckIn(e.target.value)} disabled={busy} required /></div>
-              <div><label htmlFor="check-out">Check-out</label><input id="check-out" type="date" value={checkOut} min={checkIn} onChange={e=>setCheckOut(e.target.value)} disabled={busy} required /></div>
+              <div><label htmlFor="check-in">Check-in</label><input id="check-in" type="date" value={checkIn} min={today} onChange={e=>{setCheckIn(e.target.value);clearResult();}} disabled={busy} required /></div>
+              <div><label htmlFor="check-out">Check-out</label><input id="check-out" type="date" value={checkOut} min={earliestCheckOut} onChange={e=>{setCheckOut(e.target.value);clearResult();}} disabled={busy} required /></div>
             </div>
             <button className="primary" type="submit" disabled={busy}>{busy?'Searching…':'Compare hotel rates'} <span aria-hidden="true">{busy?'':'→'}</span></button>
             {busy && <button type="button" className="cancel" onClick={cancel}>Cancel search</button>}
@@ -119,9 +118,9 @@ export default function App() {
               <summary><span><span className="settings-symbol" aria-hidden="true">⚙</span> Supplier simulation</span><span className="chevron" aria-hidden="true">+</span></summary>
               <p>Try delays, outages and retries without contacting real suppliers.</p>
               <div className="simulation-fields">
-                <div><label htmlFor="provider-a">Supplier A</label><select id="provider-a" value={a} onChange={e=>setA(e.target.value as Behavior)} disabled={busy}>{behaviors.map(x=><option value={x} key={x}>{behaviorLabels[x]}</option>)}</select></div>
-                <div><label htmlFor="provider-b">Supplier B</label><select id="provider-b" value={b} onChange={e=>setB(e.target.value as Behavior)} disabled={busy}>{behaviors.map(x=><option value={x} key={x}>{behaviorLabels[x]}</option>)}</select></div>
-                <div><label htmlFor="rates">Rate scenario</label><select id="rates" value={rates} onChange={e=>setRates(e.target.value as SearchInput['simulation']['rates'])} disabled={busy}><option value="balanced">Default rates</option><option value="a-cheaper">Supplier A cheaper</option><option value="b-cheaper">Supplier B cheaper</option><option value="tie">Equal rates</option></select></div>
+                <div><label htmlFor="provider-a">Supplier A</label><select id="provider-a" value={a} onChange={e=>{setA(e.target.value as Behavior);clearResult();}} disabled={busy}>{behaviors.map(x=><option value={x} key={x}>{behaviorLabels[x]}</option>)}</select></div>
+                <div><label htmlFor="provider-b">Supplier B</label><select id="provider-b" value={b} onChange={e=>{setB(e.target.value as Behavior);clearResult();}} disabled={busy}>{behaviors.map(x=><option value={x} key={x}>{behaviorLabels[x]}</option>)}</select></div>
+                <div><label htmlFor="rates">Rate scenario</label><select id="rates" value={rates} onChange={e=>{setRates(e.target.value as SearchInput['simulation']['rates']);clearResult();}} disabled={busy}><option value="balanced">Default rates</option><option value="a-cheaper">Supplier A cheaper</option><option value="b-cheaper">Supplier B cheaper</option><option value="tie">Equal rates</option></select></div>
               </div>
             </details>
           </form>

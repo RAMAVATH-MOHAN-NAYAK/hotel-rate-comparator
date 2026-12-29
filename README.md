@@ -58,7 +58,7 @@ Open http://localhost:3001. The script starts a real local Temporal server, supp
 
 ## Try the scenarios interactively
 
-1. Enter Goa or any city, with check-out after check-in.
+1. Enter Goa or any city. Check-in must be today or later and check-out must be strictly after check-in (booking dates use IST).
 2. Submit **Compare hotel rates** to find the lowest offer.
 3. Expand **Supplier simulation** to choose rate outcomes and fault behavior independently for each supplier.
 4. To inspect a canceled workflow, set both suppliers to *Slow response*, start a search, and click *Cancel search* while it is running. The browser aborts the HTTP request; the backend cancels the running Temporal workflow, and the activities abort their HTTP calls.
@@ -75,7 +75,7 @@ curl -s http://localhost:3001/api/search-hotels \
   -d '{"city":"Goa","checkIn":"2027-02-28","checkOut":"2027-03-02","simulation":{"A":"normal","B":"normal","rates":"a-cheaper"}}'
 ```
 
-The optional `simulation` object defaults to normal responses and balanced rates. Dates use ISO `YYYY-MM-DD`; invalid dates, empty city names and inversions are rejected with HTTP 400.
+The optional `simulation` object defaults to normal responses and balanced rates. Dates use ISO `YYYY-MM-DD`; past dates, invalid calendar dates, empty city names and equal or reversed dates are rejected with HTTP 400. Replace the example dates when they are no longer in the future.
 
 Example response (the report arrays also include each supplier's returned mock hotels):
 
@@ -170,7 +170,7 @@ Browser tests start and stop their own compiled app and real Temporal service. T
 | A fails twice before success | Workflow | Third attempt succeeds |
 | User cancels mid-search | Workflow + HTTP + browser | Running workflow canceled, both activities acknowledge cancellation |
 
-Additional tests cover calendar validation, malformed or missing inputs, supplier HTTP responses, one empty/one unavailable, API-to-workflow integration and mobile layout. See `tests/`.
+Additional tests cover calendar validation, completed stays, same-day check-in, same-day check-out rejection, the IST midnight boundary, stale quote invalidation on form edits, malformed or missing inputs, supplier HTTP responses, one empty/one unavailable, API-to-workflow integration and mobile layout. See `tests/`.
 
 ## Disposable hosted demo
 
@@ -188,7 +188,7 @@ For real production, replace the development server with a managed/high-availabi
 ## Assumptions and limitations
 
 - USD totals for the whole stay, no tax, room-category matching, currency conversion, booking or live supplier data. The assignment asks for the cheapest returned result, so inventory is not deduplicated beyond deterministic tie-breaking.
-- Date validation checks calendar validity and ordering, not policies such as rejecting past dates; mock searches remain reproducible.
+- The demo uses a single booking calendar (Asia/Kolkata, IST); check-in must be today or later and check-out must be strictly later. Browser, API and mock endpoints share validation. This avoids browser/server timezone disagreements; a global production app would use each property's local booking calendar. Tests use dates relative to today so they remain reproducible.
 - One empty response plus one unavailable response returns a partial no-result, not a definitive claim that no accommodation exists. When both suppliers are unavailable, the workflow fails explicitly.
 - A five-second supplier budget starts when the workflow schedules its activities; startup delay and cancellation acknowledgement may add a small amount to total HTTP latency.
 - HTTP disconnect cancellation assumes the reverse proxy propagates the disconnect. The workflow execution timeout still provides a bounded fallback.

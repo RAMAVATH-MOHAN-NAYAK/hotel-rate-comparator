@@ -11,11 +11,12 @@ import { Worker, Runtime, DefaultLogger } from '@temporalio/worker';
 import { createActivities } from '../../src/temporal/activities';
 import { createSupplierApp } from '../../src/server/mock-suppliers';
 import { createApiApp } from '../../src/server/api-app';
+import { addCalendarDays, bookingToday } from '../../src/shared/dates';
 import { searchSchema, type SearchInput, type SearchResult, type Behavior, type Supplier } from '../../src/shared/contracts';
 import type { searchHotels } from '../../src/temporal/workflows';
 
 const input = (A: Behavior = 'normal', B: Behavior = 'normal', rates: SearchInput['simulation']['rates'] = 'a-cheaper', city = 'Goa') =>
-  searchSchema.parse({ city, checkIn: '2027-02-28', checkOut: '2027-03-02', simulation: { A, B, rates } });
+  searchSchema.parse({ city, checkIn: addCalendarDays(bookingToday(), 1), checkOut: addCalendarDays(bookingToday(), 3), simulation: { A, B, rates } });
 
 async function until(predicate: () => boolean, limitMs = 4000) {
   const end = Date.now() + limitMs;
@@ -122,6 +123,21 @@ test('Hotel search — actual Temporal workflow and HTTP suppliers', {timeout: 1
         const failed = await post(input('error','error'));
         assert.equal(failed.status,502); assert.equal((await failed.json()).error.code,'SUPPLIERS_UNAVAILABLE');
         assert.equal((await post({city:''})).status,400);
+      });
+      await t.test('expired stays are rejected before starting supplier work', async () => {
+        const city = 'Expired Stay';
+        const today = bookingToday();
+        const response = await post({city,checkIn:addCalendarDays(today,-12),checkOut:addCalendarDays(today,-1)});
+        assert.equal(response.status,400);
+        const body = await response.json();
+        assert.equal(body.error.code,'INVALID_INPUT');
+        assert.equal(body.error.message,'Check-in cannot be in the past.');
+        assert.equal(started.has(city),false);
+        const sameDay = await post({city,checkIn:today,checkOut:today});
+        assert.equal(sameDay.status,400);
+        const valid = await post({city,checkIn:today,checkOut:addCalendarDays(today,1)});
+        assert.equal(valid.status,200);
+        assert.ok((await valid.json()).best);
       });
       await t.test('aborting the HTTP request cancels its actual Temporal workflow', async () => {
         const city = 'Disconnect City';

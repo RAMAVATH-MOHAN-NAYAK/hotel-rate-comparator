@@ -26,12 +26,14 @@ Submission: GitHub repository with reviewer access, README setup, scripts for fr
 6. [x] Publish verified milestone snapshots to the authorized private GitHub repository.
 7. [x] Verify GitHub Actions on the published source.
 8. [x] Deploy hosted demo and verify public URL, runtime and representative scenarios.
-9. [ ] Reviewer accepts the pending invitation and candidate submits the repository/demo links.
+9. [x] Correct completed-stay date validation and run regression suite after candidate-reported issue.
+10. [ ] Verify updated deployment and CI for the date-validation correction.
+11. [ ] Reviewer accepts the pending invitation and candidate submits the repository/demo links.
 
 ## Current status
 Assignment analyzed. Local Git repository initialized. No existing starter code provided. Dependencies installed and lockfile generated. Typecheck and all five unit tests passed (contracts, selection and mock HTTP behavior).
 Repository target: `RAMAVATH-MOHAN-NAYAK/hotel-rate-comparator`. Verified owner in GitHub browser, changed empty repository from public to private, and sent invitation to assignment reviewer with user approval of standard collaborator access (includes write). GitHub reports one pending invitation; recipient must accept it. GitHub connection now identifies the correct account with push/admin permission. Published all five verified milestone source trees via the GitHub API; each generated remote commit has a new commit hash because the API creates it at publication, while the Git tree SHA matches the original exactly. No fabricated timestamps. Reviewer invitation remains pending.
-Previous verified implementation commit: `2c3ff72ab4f827d32935660f5daf9e15411ee2ea` (see `git log -1` for the latest checkpoint; a commit cannot contain its own hash).
+Previous verified implementation commit: `474e0ca8b907b2706a926a26706d4913b2b79070` (see `git log -1` for the latest checkpoint; a commit cannot contain its own hash).
 
 ## Setup, paths and next steps
 Requires Node 22+ and Temporal development server. `npm ci`, then `npm run dev` once implementation is complete. See README for final instructions.
@@ -72,3 +74,8 @@ The publication and provenance checkpoint `2ec5b6e94727bf7b29ec4a41226247f4de355
 | Both slow; user clicks Cancel | Search canceled, controls restored; backend workflow cancellation verified in local automated tests |
 
 Initial deployment succeeded in 1m 14s. Render's free-tier inactivity wake-up may take 50s or more; no separate inactivity wake duration measured. Do not represent the demo as production infrastructure.
+
+## Date-validation correction (December 29, 2026)
+The candidate reported that a search for December 17–28 still returned inventory after December 28. Previously only date format and ordering were enforced; this was documented as a limitation but is unsuitable for a booking search. The shared calendar now uses Asia/Kolkata (IST), requires check-in today or later and check-out strictly after check-in, and rejects completed stays at both the API and mock supplier endpoints. Native date picker minimums improve UX; shared validation remains authoritative for manually entered dates and direct HTTP requests. Editing search criteria clears the old quote. Tests now derive future fixtures from the current booking date rather than hard-coded dates that will expire. See `src/shared/dates.ts`, `src/shared/contracts.ts`, and `src/web/App.tsx`.
+
+Verified locally: typecheck and production build passed, all 7 unit tests passed, all 14 named workflow/API scenarios passed (15 including parent suite; all original assignment scenarios retained), and all 3 Playwright browser tests passed against the compiled app and actual Temporal server. The initially missing local Chromium executable was replaced for testing with an npm-provided compatible binary outside the repository. Added tests verify expired dates rejected with HTTP 400 before supplier work, today-plus-one-night accepted, IST midnight/leap day/year transitions, date input constraints, and stale quotes cleared. Prior published checkpoint `0bcd5b473d1758f1e72d84d98518361c975ea9fd` passed CI run 52509964535 and was verified live. Next: publish correction, verify Render auto-deploy and CI, then submit.

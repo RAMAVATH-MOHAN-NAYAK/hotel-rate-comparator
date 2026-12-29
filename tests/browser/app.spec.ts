@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { addCalendarDays, bookingToday } from '../../src/shared/dates';
 test('search, compare, render failure and empty states, and cancel a live search', async ({page}) => {
   await page.goto('/');
   await page.getByLabel('Destination').fill('Goa');
-  await page.getByLabel('Check-in').fill('2027-02-28');
-  await page.getByLabel('Check-out').fill('2027-03-02');
+  await page.getByLabel('Check-in').fill(addCalendarDays(bookingToday(),1));
+  await page.getByLabel('Check-out').fill(addCalendarDays(bookingToday(),3));
   await page.getByText('Supplier simulation').click();
   await page.getByLabel('Rate scenario').selectOption('a-cheaper');
   await page.getByRole('button',{name:'Compare hotel rates'}).click();
@@ -33,4 +34,40 @@ test('validation and responsive layout', async ({page}) => {
   await page.getByRole('button',{name:'Compare hotel rates'}).click();
   await expect(page.getByRole('alert')).toContainText('Enter a city name');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('blocks completed stays in the form and clears stale results after editing', async ({page}) => {
+  await page.goto('/');
+  const today = bookingToday();
+  const tomorrow = addCalendarDays(today,1);
+  const yesterday = addCalendarDays(today,-1);
+  const checkIn = page.getByLabel('Check-in');
+  const checkOut = page.getByLabel('Check-out');
+  const submit = page.getByRole('button',{name:'Compare hotel rates'});
+  let requests = 0;
+  page.on('request',request=>{
+    if (request.method()==='POST' && request.url().endsWith('/api/search-hotels')) requests++;
+  });
+  await expect(checkIn).toHaveAttribute('min',today);
+  await page.getByLabel('Destination').fill('Goa');
+  await checkIn.fill(addCalendarDays(today,-12));
+  await checkOut.fill(yesterday);
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText('Check-in cannot be in the past.');
+  expect(requests).toBe(0);
+  await checkIn.fill(today);
+  await expect(checkOut).toHaveAttribute('min',tomorrow);
+  await checkOut.fill(today);
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText('Check-out must be after check-in.');
+  expect(requests).toBe(0);
+  await checkOut.fill(tomorrow);
+  await submit.click();
+  await expect(page.getByText('LOWEST AVAILABLE RATE')).toBeVisible({timeout:20_000});
+  expect(requests).toBe(1);
+  await checkOut.fill(yesterday);
+  await expect(page.getByText('LOWEST AVAILABLE RATE')).toHaveCount(0);
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText('Check-out cannot be in the past.');
+  expect(requests).toBe(1);
 });
