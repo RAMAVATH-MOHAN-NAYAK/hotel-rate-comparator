@@ -32,8 +32,8 @@ The user enters city and stay dates. An Express endpoint validates the search an
 - [x] Actual desktop/mobile screenshots
 - [x] Build and local compiled application verified
 - [x] Known limitations documented
-- [ ] Push to intended private GitHub repository (no unrelated accounts)
+- [x] Publish verified source milestones to intended private GitHub repository (no unrelated accounts)
 - [x] Send requested reviewer invitation to kaushal@tripare.com (pending acceptance; standard collaborator access approved by candidate)
 - [ ] Confirm reviewer accepted invitation
 - [ ] Deploy the hosted demo, verify a happy path and one fault scenario remotely
-- [ ] Confirm any company AI usage/disclosure requirements are met
+- [x] Document AI-assisted implementation; candidate confirmed AI assistance was permitted

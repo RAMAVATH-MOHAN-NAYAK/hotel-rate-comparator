@@ -193,4 +193,6 @@ For real production, replace the development server with a managed/high-availabi
 - The demo stores no personal or booking information. It is unauthenticated with a simple 16-active-search capacity limit. This is not a substitute for production abuse prevention.
 - The Docker definition is provided for reproducibility; the local compiled process group and browser were verified, but a remote deployment must be separately verified.
 
+**Development note:** This project was developed with AI assistance under candidate direction. The documented tests were executed against the actual implementation, including a real Temporal server and browser flows.
+
 For development recovery see [WORKLOG](WORKLOG.md) and [HANDOVER](HANDOVER.md). For interview preparation see [technical notes](docs/INTERVIEW.md).
